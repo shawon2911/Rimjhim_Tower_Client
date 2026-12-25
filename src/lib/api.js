@@ -1,35 +1,27 @@
 const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
-const TOKEN_KEY = "rimjhim_admin_token";
+let memoryToken = null;
 
 export function getAdminToken() {
-  if (typeof window === "undefined") return null;
-  return window.localStorage.getItem(TOKEN_KEY);
+  return memoryToken;
 }
 
 export function setAdminToken(token) {
-  if (typeof window === "undefined") return;
-  if (token) {
-    window.localStorage.setItem(TOKEN_KEY, token);
-  } else {
-    window.localStorage.removeItem(TOKEN_KEY);
-  }
+  memoryToken = token || null;
 }
 
 async function request(path, { method = "GET", body, auth = false } = {}) {
   const headers = { "Content-Type": "application/json" };
 
-  if (auth) {
-    const token = getAdminToken();
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    }
+  if (auth && memoryToken) {
+    headers.Authorization = `Bearer ${memoryToken}`;
   }
 
   const res = await fetch(`${API_BASE}${path}`, {
     method,
     headers,
+    credentials: "include",
     body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",
   });
@@ -45,19 +37,33 @@ export const api = {
   login: (credentials) =>
     request("/api/auth/login", { method: "POST", body: credentials }),
 
+  logout: () =>
+    request("/api/auth/logout", { method: "POST", auth: true }),
+
+  me: () =>
+    request("/api/auth/me", { auth: true }),
+
   getSummary: (month) =>
-    request(`/api/summary?month=${encodeURIComponent(month)}`, { auth: true }),
+    request(`/api/summary?month=${encodeURIComponent(month)}`),
 
   getConfig: () => request("/api/config"),
   updateConfig: (payload) =>
     request("/api/config", { method: "PATCH", body: payload, auth: true }),
 
-  getFlats: () => request("/api/flats", { auth: true }),
+  getFlats: () => request("/api/flats"),
+  createFlat: (payload) =>
+    request("/api/flats", { method: "POST", body: payload, auth: true }),
   updateFlat: (id, payload) =>
-    request(`/api/flats/${id}`, { method: "PATCH", body: payload, auth: true }),
+    request(`/api/flats/${id}`, { method: "PUT", body: payload, auth: true }),
+  deleteFlat: (id) =>
+    request(`/api/flats/${id}`, { method: "DELETE", auth: true }),
 
   getPayments: (month) =>
-    request(month ? `/api/payments?month=${encodeURIComponent(month)}` : "/api/payments"),
+    request(
+      month
+        ? `/api/payments?month=${encodeURIComponent(month)}`
+        : "/api/payments"
+    ),
   createPayment: (payload) =>
     request("/api/payments", { method: "POST", body: payload, auth: true }),
   deletePayment: (id) =>
