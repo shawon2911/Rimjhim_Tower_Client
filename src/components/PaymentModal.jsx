@@ -18,6 +18,11 @@ export default function PaymentModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  const [waterAmount, setWaterAmount] = useState(500);
+  const [repairAmount, setRepairAmount] = useState(0);
+
+  const totalAmount = Number(waterAmount || 0) + Number(repairAmount || 0);
+
   useEffect(() => {
     if (!isOpen) return;
     const first = flats[0];
@@ -48,26 +53,42 @@ export default function PaymentModal({
   }
 
   async function handleSubmit(e) {
-    e.preventDefault();
-    setError("");
-    setSubmitting(true);
+  e.preventDefault();
+  setError("");
 
-    try {
-      await api.createPayment({
-        flatId,
-        payer: payer.trim(),
-        amount: Number(amount),
-        date,
-        note: note.trim(),
-      });
-      onSuccess?.();
-      onClose?.();
-    } catch (err) {
-      setError(err.message || "জমা সেভ করা যায়নি");
-    } finally {
-      setSubmitting(false);
-    }
+  const water = Number(waterAmount || 0);
+  const repair = Number(repairAmount || 0);
+  const totalAmount = water + repair;
+
+  if (totalAmount <= 0) {
+    setError("সঠিক টাকার পরিমাণ লিখুন");
+    return;
   }
+
+  const breakdown = [
+    water > 0 ? { label: "পানি", amount: water } : null,
+    repair > 0 ? { label: "অন্যান্য", amount: repair } : null,
+  ].filter(Boolean);
+
+  setSubmitting(true);
+
+  try {
+    await api.createPayment({
+      flatId,
+      payer: payer.trim(),
+      amount: totalAmount,
+      breakdown,
+      date,
+      note: note.trim(),
+    });
+    onSuccess?.();
+    onClose?.();
+  } catch (err) {
+    setError(err.message || "জমা সেভ করা যায়নি");
+  } finally {
+    setSubmitting(false);
+  }
+}
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-3">
@@ -110,15 +131,30 @@ export default function PaymentModal({
         />
 
         <div className="grid grid-cols-2 gap-2">
-          <input
-            type="number"
-            required
-            min="1"
-            placeholder="টাকা (৳)"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            className="w-full rounded-lg border px-3 py-2 text-sm"
-          />
+          <div>
+            <label className="block text-xs text-slate-500 mb-1">পানি (৳)</label>
+            <input
+              type="number"
+              min="0"
+              required
+              placeholder="500"
+              value={waterAmount}
+              onChange={(e) => setWaterAmount(e.target.value)}
+              className="w-full rounded-lg border px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs text-slate-500 mb-1">অন্যান্য (৳)</label>
+            <input
+              type="number"
+              min="0"
+              placeholder="0"
+              value={repairAmount}
+              onChange={(e) => setRepairAmount(e.target.value)}
+              className="w-full rounded-lg border px-3 py-2 text-sm"
+            />
+          </div>
           <input
             type="date"
             required

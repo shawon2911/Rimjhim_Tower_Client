@@ -11,6 +11,28 @@ import ExpenseList from "@/components/ExpenseList";
 import PaymentList from "@/components/PaymentList";
 import FlatEditModal from "@/components/FlatEditModal";
 
+// flat hisab breakdown
+function formatChargeBreakdown(flat, config) {
+  const items = Array.isArray(flat?.breakdown) && flat.breakdown.length > 0
+    ? flat.breakdown
+    : Array.isArray(config?.chargeBreakdown) && config.chargeBreakdown.length > 0
+      ? config.chargeBreakdown
+      : null;
+
+  if (items && items.length > 0) {
+    return items
+      .filter((item) => Number(item.amount) > 0)
+      .map((item) => `${item.label} ${item.amount}`)
+      .join(" + ");
+  }
+
+  // Fallback: শুধু মোট চার্জ থাকলে (যেমন ৫০০ হলে "পানি ৫০০")
+  const total = Number(flat?.charge ?? config?.defaultCharge ?? 0);
+  return total > 0 ? `পানি ${total}` : "";
+  // console.log("inside from fn");
+  
+}
+
 export default function HomePage() {
   const [month, setMonth] = useState("");
   const [summary, setSummary] = useState(null);
@@ -131,6 +153,8 @@ export default function HomePage() {
     { label: "হাতে আছে", value: summary?.balanceInHand ?? 0 },
   ];
 
+ 
+
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900 pb-12">
       <div className="mx-auto max-w-4xl px-4 py-6 space-y-5">
@@ -226,52 +250,64 @@ export default function HomePage() {
         </section>
 
         <section className="rounded-2xl bg-white p-4 shadow-sm border border-slate-100 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold">ফ্ল্যাট ভিত্তিক হিসাব</h2>
-            <span className="text-xs text-slate-500">
-              বাকি: {toBnNumber(summary?.dueFlats?.length ?? 0)} টি
-            </span>
-          </div>
+  <div className="flex items-center justify-between">
+    <h2 className="text-base font-semibold">ফ্ল্যাট ভিত্তিক হিসাব</h2>
+    <span className="text-xs text-slate-500">
+      বাকি: {toBnNumber(summary?.dueFlats?.length ?? 0)} টি
+    </span>
+  </div>
 
-          {loading ? (
-            <p className="text-sm text-slate-500 py-6 text-center">লোড হচ্ছে...</p>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {(summary?.flatRows || []).map((flat) => (
-                <div
-                  key={flat._id}
-                  className="py-3 flex flex-wrap items-center justify-between gap-2"
-                >
-                  <div>
-                    <p className="font-medium text-sm">{flat.place}</p>
-                    <p className="text-xs text-slate-500">
-                      মালিক: {flat.owner}
-                      {isAdmin && flat.phone ? ` • ${flat.phone}` : ""}
-                    </p>
-                  </div>
+  {loading ? (
+    <p className="text-sm text-slate-500 py-6 text-center">লোড হচ্ছে...</p>
+  ) : (
+    <div className="divide-y divide-slate-100">
+      {(summary?.flatRows || []).map((flat) => {
+        const breakdownText = formatChargeBreakdown(flat, config);
+        // console.log("breakdown test", breakdownText);  
+        
 
-                  <div className="text-right">
-                    <p className="text-sm font-semibold">
-                      জমা: {formatBDT(flat.paid)} / {formatBDT(flat.charge)}
-                    </p>
-                    <span
-                      className={`inline-block text-xs px-2 py-0.5 rounded-full ${
-                        flat.status === "পরিশোধিত"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : flat.status === "আংশিক পরিশোধিত"
-                          ? "bg-amber-50 text-amber-700"
-                          : "bg-rose-50 text-rose-700"
-                      }`}
-                    >
-                      {flat.status}
-                      {flat.due > 0 ? ` (${formatBDT(flat.due)})` : ""}
-                    </span>
-                  </div>
-                </div>
-              ))}
+        return (
+          <div
+            key={flat._id}
+            className="py-3 flex flex-wrap items-center justify-between gap-2"
+          >
+            <div>
+              <p className="font-medium text-sm">{flat.place}</p>
+              <p className="text-xs text-slate-500">
+                মালিক: {flat.owner}
+                {isAdmin && flat.phone ? ` • ${flat.phone}` : ""}
+              </p>
+              {breakdownText && (
+                <p className="text-[11px] text-slate-400 leading-snug">
+                  {breakdownText}
+                </p>
+              )}
             </div>
-          )}
-        </section>
+
+            <div className="text-right">
+              <p className="text-sm font-semibold">
+                জমা: {formatBDT(flat.paid)} / {formatBDT(flat.charge)}
+              </p>
+              <span
+                className={`inline-block text-xs px-2 py-0.5 rounded-full ${
+                  flat.status === "পরিশোধিত"
+                    ? "bg-emerald-50 text-emerald-700"
+                    : flat.status === "আংশিক পরিশোধিত"
+                    ? "bg-amber-50 text-amber-700"
+                    : "bg-rose-50 text-rose-700"
+                }`}
+              >
+                {flat.status}
+                {flat.due > 0 ? ` (${formatBDT(flat.due)})` : ""}
+              </span>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  )}
+</section>
+
 
         <PaymentList
           payments={payments}

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { uploadReceiptToImgBB } from "@/lib/uploadReceipt";
 
 const METHODS = ["নগদ", "বিকাশ", "ব্যাংক", "অন্যান্য"];
+const OTHER_VALUE = "__OTHER__";
 
 export default function ExpenseModal({
   isOpen,
@@ -13,7 +14,12 @@ export default function ExpenseModal({
   defaultMonth,
   onSuccess,
 }) {
-  const [category, setCategory] = useState(categories[0]?.name || "প্রিপেইড মিটার রিচার্জ");
+  const activeCategories = categories.filter((c) => c.on !== false);
+  const fallbackCategory =
+    activeCategories[0]?.name || "প্রিপেইড মিটার রিচার্জ";
+
+  const [category, setCategory] = useState(fallbackCategory);
+  const [customCategory, setCustomCategory] = useState("");
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(`${defaultMonth || "2026-12"}-01`);
@@ -23,11 +29,28 @@ export default function ExpenseModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    if (!isOpen) return;
+    setError("");
+    setCategory(fallbackCategory);
+    setCustomCategory("");
+    setDate(`${defaultMonth || "2026-12"}-01`);
+  }, [isOpen, defaultMonth, fallbackCategory]);
+
   if (!isOpen) return null;
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
+
+    const isOther = category === OTHER_VALUE;
+    const finalCategory = isOther ? customCategory.trim() : category.trim();
+
+    if (!finalCategory) {
+      setError("ক্যাটাগরির নাম লিখুন");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -36,7 +59,7 @@ export default function ExpenseModal({
         : "";
 
       await api.createExpense({
-        category,
+        category: finalCategory,
         title: title.trim(),
         amount: Number(amount),
         date,
@@ -47,12 +70,13 @@ export default function ExpenseModal({
 
       setTitle("");
       setAmount("");
+      setCustomCategory("");
       setTxid("");
       setReceiptFile(null);
       onSuccess?.();
       onClose?.();
     } catch (err) {
-      setError(err.message || "খরচ সেভ করা যায়নি");
+      setError(err.message || "খরচ সেভ করা যায়নি");
     } finally {
       setSubmitting(false);
     }
@@ -80,10 +104,10 @@ export default function ExpenseModal({
         <select
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          className="w-full rounded-lg border px-3 py-2 text-sm"
+          className="w-full rounded-lg border px-3 py-2 text-sm bg-white"
         >
-          {categories.length > 0 ? (
-            categories.map((c) => (
+          {activeCategories.length > 0 ? (
+            activeCategories.map((c) => (
               <option key={c.name} value={c.name}>
                 {c.name}
               </option>
@@ -91,12 +115,24 @@ export default function ExpenseModal({
           ) : (
             <option value="প্রিপেইড মিটার রিচার্জ">প্রিপেইড মিটার রিচার্জ</option>
           )}
+          <option value={OTHER_VALUE}>অন্যান্য</option>
         </select>
+
+        {category === OTHER_VALUE && (
+          <input
+            type="text"
+            required
+            placeholder="ক্যাটাগরির নাম লিখুন (যেমন: রঙ, পানি, কারেন্ট)"
+            value={customCategory}
+            onChange={(e) => setCustomCategory(e.target.value)}
+            className="w-full rounded-lg border px-3 py-2 text-sm"
+          />
+        )}
 
         <input
           type="text"
           required
-          placeholder="খরচের বিবরণ"
+          placeholder="খরচের বিবরণ (যেমন: ছাদের পাম্পের ক্যাপাসিটর বদল)"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           className="w-full rounded-lg border px-3 py-2 text-sm"
@@ -125,7 +161,7 @@ export default function ExpenseModal({
           <select
             value={method}
             onChange={(e) => setMethod(e.target.value)}
-            className="w-full rounded-lg border px-3 py-2 text-sm"
+            className="w-full rounded-lg border px-3 py-2 text-sm bg-white"
           >
             {METHODS.map((m) => (
               <option key={m} value={m}>

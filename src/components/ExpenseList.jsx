@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { formatBDT } from "@/lib/format";
-import Image from "next/image";
 
 export default function ExpenseList({
   expenses = [],
@@ -22,7 +21,7 @@ export default function ExpenseList({
       await api.deleteExpense(id);
       onDeleted?.();
     } catch (err) {
-      setError(err.message || "খরচ মুছে ফেলা যায়নি");
+      setError(err.message || "খরচ মুছে ফেলা যায়নি");
     } finally {
       setDeletingId("");
     }
@@ -45,7 +44,7 @@ export default function ExpenseList({
 
       {expenses.length === 0 ? (
         <p className="py-6 text-center text-sm text-slate-500">
-          এই মাসে কোনো খরচ যোগ করা হয়নি।
+          এই মাসে কোনো খরচ যোগ করা হয়নি।
         </p>
       ) : (
         <div className="divide-y divide-slate-100">
@@ -57,9 +56,11 @@ export default function ExpenseList({
               <div className="space-y-0.5">
                 <p className="text-sm font-medium">{item.title}</p>
                 <p className="text-xs text-slate-500">
-                  {item.category} • {item.date} • {item.method}
-                  {item.txid ? ` • TxID: ${item.txid}` : ""}
-                </p>
+                {item.category} • {item.date} • {item.method}
+              </p>
+              {item.txid && (
+                <p className="text-xs text-slate-500">TxID: {item.txid}</p>
+              )}
                 {item.receiptImage && (
                   <button
                     type="button"
@@ -94,29 +95,24 @@ export default function ExpenseList({
       {previewUrl && (
         <div
           onClick={() => setPreviewUrl("")}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4"
         >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="max-w-lg w-full rounded-2xl bg-white p-3 space-y-2"
+          <button
+            type="button"
+            onClick={() => setPreviewUrl("")}
+            aria-label="বন্ধ করুন"
+            className="fixed top-4 right-4 z-50 flex h-10 w-10 items-center justify-center rounded-full bg-white text-lg font-bold text-slate-900 shadow-lg active:scale-95"
           >
-            <div className="flex items-center justify-between px-1">
-              <span className="text-sm font-medium">খরচের রশিদ</span>
-              <button
-                type="button"
-                onClick={() => setPreviewUrl("")}
-                className="text-sm text-slate-500"
-              >
-                বন্ধ
-              </button>
-            </div>
-            <Image
-                fill
-              src={previewUrl}
-              alt="Expense receipt"
-              className="w-full max-h-[75vh] object-contain rounded-xl"
-            />
-          </div>
+            ✕
+          </button>
+
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={previewUrl}
+            alt="খরচের রশিদ"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[85vh] max-w-full rounded-xl object-contain"
+          />
         </div>
       )}
     </section>
