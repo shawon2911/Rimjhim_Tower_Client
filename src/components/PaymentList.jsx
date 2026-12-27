@@ -4,7 +4,7 @@ import { useState } from "react";
 import { api } from "@/lib/api";
 import { formatBDT } from "@/lib/format";
 
-export default function PaymentList({ payments = [], isAdmin = false, onDeleted }) {
+export default function PaymentList({ payments = [], isAdmin = false, onEdit, onDeleted }) {
   const [deletingId, setDeletingId] = useState("");
   const [error, setError] = useState("");
 
@@ -52,16 +52,27 @@ export default function PaymentList({ payments = [], isAdmin = false, onDeleted 
                 <p className="text-sm font-semibold text-emerald-700">
                   {formatBDT(item.amount)}
                 </p>
+                <div className="flex gap-3">
+                  {isAdmin && onEdit && (
+                    <button
+                      type="button"
+                      onClick={() => onEdit(item)}
+                      className="text-xs font-semibold text-[#0F766E] hover:underline"
+                    >
+                      এডিট
+                    </button>
+                  )}
                 {isAdmin && (
                   <button
                     type="button"
                     disabled={deletingId === String(item._id)}
                     onClick={() => handleDelete(item._id)}
-                    className="text-xs text-slate-400 hover:text-rose-600"
+                    className="text-xs text-rose-700 hover:text-rose-600 hover:underline"
                   >
                     {deletingId === String(item._id) ? "মুছছে..." : "মুছুন"}
                   </button>
                 )}
+                </div>
               </div>
             </div>
           ))}

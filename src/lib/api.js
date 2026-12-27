@@ -68,6 +68,9 @@ export const api = {
     request("/api/payments", { method: "POST", body: payload, auth: true }),
   deletePayment: (id) =>
     request(`/api/payments/${id}`, { method: "DELETE", auth: true }),
+  updatePayment: (id, payload) =>
+    request(`/api/payments/${id}`, { method: "PATCH", body: payload, auth: true }),
+
 
   getExpenses: (month, category) => {
     const params = new URLSearchParams();
@@ -80,7 +83,11 @@ export const api = {
     request("/api/expenses", { method: "POST", body: payload, auth: true }),
   deleteExpense: (id) =>
     request(`/api/expenses/${id}`, { method: "DELETE", auth: true }),
+  updateExpense: (id, payload) =>
+    request(`/api/expenses/${id}`, { method: "PATCH", body: payload, auth: true }),
 
+
+  
   getAdvances: () => request("/api/advances"),
   createAdvance: (payload) =>
     request("/api/advances", { method: "POST", body: payload, auth: true }),

@@ -6,7 +6,7 @@ export function toBnNumber(value) {
 
 export function formatBDT(amount) {
   const num = Number(amount || 0);
-  return `৳${toBnNumber(num.toLocaleString("en-US"))}`;
+  return `৳ ${toBnNumber(num.toLocaleString("en-US"))}`;
 }
 
 export function getCurrentMonth() {
